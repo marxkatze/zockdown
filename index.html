@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ZOCKDOWN — Einsatzbefehl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,500&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0b0d; --bg-grad-1:#0e1014; --bg-grad-2:#070809;
+    --panel:#121419; --card:#16191f; --card-2:#1b1f27;
+    --line:rgba(255,255,255,.085); --line-strong:rgba(255,255,255,.16);
+    --amber:#e7b23c; --amber-dim:#a87f25; --amber-glow:rgba(231,178,60,.22);
+    --red:#e2452c; --red-dim:#92281a; --red-glow:rgba(226,69,44,.18);
+    --green:#3ad17a; --green-dim:#1f7a47;
+    --text:#eceae4; --text-dim:#9a9da6; --text-faint:#5c606a;
+    --font-display:'Oswald','Impact',sans-serif;
+    --font-mono:'Share Tech Mono','Courier New',monospace;
+    --font-body:'Barlow',system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:var(--font-body); color:var(--text); background:var(--bg);
+    background-image:radial-gradient(120% 80% at 50% -10%, var(--bg-grad-1) 0%, var(--bg) 55%, var(--bg-grad-2) 100%);
+    min-height:100dvh; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+    overflow-x:hidden; position:relative;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size:46px 46px;
+    -webkit-mask-image:radial-gradient(120% 90% at 50% 30%, #000 30%, transparent 80%);
+    mask-image:radial-gradient(120% 90% at 50% 30%, #000 30%, transparent 80%);
+  }
+  body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;box-shadow:inset 0 0 240px 40px rgba(0,0,0,.7);}
+  .wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:22px 18px 130px;}
+
+  header{border:1px solid var(--line);background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(0,0,0,.15));padding:16px 18px;position:relative;overflow:hidden;animation:fadeDown .6s ease both;}
+  header::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--amber),var(--red));}
+  .topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .brand h1{font-family:var(--font-display);font-weight:700;font-size:clamp(28px,8vw,44px);letter-spacing:.04em;line-height:.9;text-transform:uppercase;}
+  .brand h1 .x{color:var(--amber);}
+  .brand .sub{font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;color:var(--text-faint);text-transform:uppercase;}
+  .status{display:flex;align-items:center;gap:14px;font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;}
+  .live{display:flex;align-items:center;gap:7px;color:var(--text-dim);text-transform:uppercase;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--text-faint);}
+  .dot.on{background:var(--green);box-shadow:0 0 0 0 rgba(58,209,122,.6);animation:pulse 1.8s infinite;}
+  .dot.err{background:var(--red);box-shadow:0 0 8px var(--red);}
+  .ops{color:var(--text-dim);text-transform:uppercase;}
+  .ops b{color:var(--amber);font-weight:400;}
+  .season{margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.16em;color:var(--text-faint);text-transform:uppercase;border-top:1px solid var(--line);padding-top:11px;}
+  .season .chip{color:var(--amber);border:1px solid var(--amber-dim);padding:3px 8px;background:rgba(231,178,60,.06);}
+
+  .share{display:none;margin-top:12px;border:1px solid var(--line);background:rgba(231,178,60,.04);padding:11px 14px;align-items:center;gap:12px;flex-wrap:wrap;}
+  body.in-room .share{display:flex;}
+  .share .lbl{font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;color:var(--text-faint);text-transform:uppercase;white-space:nowrap;}
+  .share .lnk{flex:1;min-width:160px;font-family:var(--font-mono);font-size:12px;color:var(--amber);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .share .copy{border:1px solid var(--amber-dim);background:rgba(231,178,60,.08);color:var(--amber);font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:7px 12px;cursor:pointer;white-space:nowrap;transition:background .15s;}
+  .share .copy:hover{background:rgba(231,178,60,.16);}
+
+  .briefbar{display:none;justify-content:space-between;align-items:flex-end;gap:10px;margin:26px 2px 14px;flex-wrap:wrap;}
+  body.in-room .briefbar{display:flex;}
+  .briefbar .label{font-family:var(--font-mono);font-size:11px;letter-spacing:.22em;color:var(--text-faint);text-transform:uppercase;}
+  .briefbar .title{font-family:var(--font-display);font-weight:600;font-size:clamp(20px,5.5vw,28px);letter-spacing:.05em;text-transform:uppercase;line-height:1;}
+  .briefbar .roundno{color:var(--amber);}
+  .briefbar .meta{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;color:var(--text-dim);text-align:right;}
+
+  .cards{position:relative;min-height:140px;display:flex;flex-direction:column;gap:12px;margin-top:18px;}
+  .card{position:relative;border:1px solid var(--line);background:linear-gradient(180deg, var(--card-2), var(--card));padding:16px 18px 16px 20px;overflow:hidden;}
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--amber);}
+  .card.hard::before{background:var(--red);}
+  .card .chead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px;}
+  .card .cat{font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;color:var(--amber);text-transform:uppercase;display:flex;align-items:center;gap:7px;}
+  .card.hard .cat{color:var(--red);}
+  .card .cat .ic{width:13px;height:13px;display:inline-block;opacity:.9;}
+  .card .pos{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;color:var(--text-faint);}
+  .card .ctitle{font-family:var(--font-display);font-weight:600;font-size:clamp(17px,4.6vw,21px);line-height:1.12;letter-spacing:.01em;margin-bottom:7px;}
+  .card .crule{font-family:var(--font-body);font-size:15px;line-height:1.45;color:var(--text-dim);font-weight:400;}
+  .card .crule .hl{color:var(--amber);font-weight:600;}
+  .card.hard .crule .hl{color:#f08a76;}
+  .card .crule .reg{color:var(--text-faint);font-style:italic;font-size:13.5px;}
+  .card.reveal{opacity:0;transform:translateY(14px);animation:cardIn .5s cubic-bezier(.2,.7,.3,1) forwards;}
+
+  .panelbox{border:1px dashed var(--line-strong);background:rgba(255,255,255,.015);padding:46px 22px;text-align:center;animation:fadeIn .5s ease both;}
+  .panelbox .big{font-family:var(--font-display);font-weight:600;font-size:clamp(22px,6vw,30px);letter-spacing:.04em;text-transform:uppercase;}
+  .panelbox .small{font-family:var(--font-body);font-size:14.5px;color:var(--text-dim);margin-top:10px;max-width:420px;margin-left:auto;margin-right:auto;line-height:1.5;}
+  .panelbox .createbtn{margin-top:22px;border:none;cursor:pointer;background:linear-gradient(180deg,var(--amber),var(--amber-dim));color:#16130a;font-family:var(--font-display);font-weight:700;font-size:17px;letter-spacing:.1em;text-transform:uppercase;padding:15px 30px;box-shadow:0 10px 28px -10px var(--amber-glow);transition:filter .15s,transform .08s;}
+  .panelbox .createbtn:hover{filter:brightness(1.07);}
+  .panelbox .createbtn:active{transform:translateY(2px);}
+
+  .setup{border:1px solid var(--red-dim);background:rgba(226,69,44,.06);padding:20px 22px;}
+  .setup h3{font-family:var(--font-display);font-weight:600;font-size:19px;letter-spacing:.03em;text-transform:uppercase;color:var(--red);margin-bottom:8px;}
+  .setup p{font-family:var(--font-body);font-size:14px;color:var(--text-dim);line-height:1.5;}
+  .setup code{font-family:var(--font-mono);font-size:12.5px;color:var(--amber);background:rgba(0,0,0,.3);padding:1px 5px;}
+
+  .gen{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(10,11,13,.86);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .2s ease;}
+  .gen.on{opacity:1;}
+  .gen .gtext{font-family:var(--font-mono);font-size:12px;letter-spacing:.22em;color:var(--amber);text-transform:uppercase;}
+  .gen .bar{width:min(240px,70%);height:3px;background:rgba(255,255,255,.1);overflow:hidden;position:relative;}
+  .gen .bar i{position:absolute;left:-40%;top:0;bottom:0;width:40%;background:var(--amber);animation:scan 1s linear infinite;}
+  .gen .scram{font-family:var(--font-display);font-weight:600;font-size:18px;letter-spacing:.03em;color:var(--text-dim);text-transform:uppercase;min-height:22px;text-align:center;padding:0 16px;}
+
+  .actionbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(180deg, rgba(10,11,13,0), rgba(8,9,11,.92) 26%);padding:26px 18px calc(18px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:10px;}
+  body.in-room .actionbar{display:flex;}
+  .roll{width:min(720px,100%);border:none;cursor:pointer;background:linear-gradient(180deg,var(--amber),var(--amber-dim));color:#16130a;font-family:var(--font-display);font-weight:700;font-size:clamp(17px,4.4vw,20px);letter-spacing:.12em;text-transform:uppercase;padding:17px 20px;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 0 0 1px rgba(0,0,0,.4), 0 10px 28px -10px var(--amber-glow);transition:transform .08s ease, filter .15s ease;position:relative;overflow:hidden;}
+  .roll:hover{filter:brightness(1.07);}
+  .roll:active{transform:translateY(2px) scale(.995);}
+  .roll:disabled{filter:saturate(.4) brightness(.7);cursor:wait;}
+  .roll .ic{width:20px;height:20px;display:inline-block;}
+  .roll .ic svg{display:block;width:100%;height:100%;}
+  .rolling .ic{animation:spin .7s linear infinite;}
+  .hint{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;color:var(--text-faint);text-transform:uppercase;text-align:center;max-width:560px;line-height:1.5;}
+  .hint b{color:var(--text-dim);font-weight:400;}
+
+  .toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-120%);z-index:50;border:1px solid var(--amber-dim);background:rgba(20,17,8,.96);color:var(--amber);font-family:var(--font-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;padding:11px 16px;display:flex;align-items:center;gap:9px;box-shadow:0 12px 30px -8px rgba(0,0,0,.6);transition:transform .35s cubic-bezier(.2,.8,.3,1);white-space:nowrap;}
+  .toast.show{transform:translate(-50%,0);}
+  .toast .d{width:7px;height:7px;border-radius:50%;background:var(--amber);}
+
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes cardIn{to{opacity:1;transform:none}}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(58,209,122,.55)}70%{box-shadow:0 0 0 7px rgba(58,209,122,0)}100%{box-shadow:0 0 0 0 rgba(58,209,122,0)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes scan{to{left:140%}}
+  @media (prefers-reduced-motion: reduce){*{animation-duration:.001ms!important;}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="topline">
+        <div class="brand">
+          <h1>Zock<span class="x">down</span></h1>
+          <span class="sub">Edition · R6 Siege</span>
+        </div>
+        <div class="status">
+          <span class="live"><span class="dot" id="liveDot"></span><span id="liveTxt">Verbinde…</span></span>
+          <span class="ops"><b id="opsCount">–</b> Online</span>
+        </div>
+      </div>
+      <div class="season">
+        <span class="chip">Jahr 11 · Staffel 2</span>
+        <span>// System Override · Calypso Casino · Solid Snake</span>
+      </div>
+      <div class="share">
+        <span class="lbl">Crew-Link</span>
+        <span class="lnk" id="shareLink">—</span>
+        <button class="copy" id="copyBtn">Kopieren</button>
+      </div>
+    </header>
+
+    <div class="briefbar">
+      <div>
+        <div class="label">Operation Briefing</div>
+        <div class="title">Einsatz <span class="roundno" id="roundNo">—</span></div>
+      </div>
+      <div class="meta">5 Einsatzregeln<br><span id="stamp">bereit</span></div>
+    </div>
+
+    <div class="cards" id="cards">
+      <div class="gen" id="gen">
+        <div class="gtext">Einsatzbefehl wird entschlüsselt</div>
+        <div class="scram" id="scram"></div>
+        <div class="bar"><i></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actionbar">
+    <button class="roll" id="rollBtn">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.4" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+      <span id="rollLabel">Neue Runde würfeln</span>
+    </button>
+    <div class="hint" id="hint">Würfelt einer, ziehen alle automatisch nach.</div>
+  </div>
+
+  <div class="toast" id="toast"><span class="d"></span><span id="toastTxt">Neue Runde von der Crew</span></div>
+
+<script type="module">
+/* ============================================================
+   ⬇️⬇️⬇️  HIER DEINE SUPABASE-DATEN EINFÜGEN  ⬇️⬇️⬇️
+   Supabase-Dashboard → Project Settings → API
+     • Project URL              → SUPABASE_URL
+     • anon / public key        → SUPABASE_KEY
+   (Neuere Projekte: "Publishable key" / sb_publishable_…)
+   NIEMALS den service_role / secret key hier eintragen!
+   ============================================================ */
+const SUPABASE_URL = "https://lxgvijtpmnfjuzsdkaek.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NltE2RamtDCgnUJ_Xi-8XA_i1x-ZxPn";
+/* ============================================================
+   ⬆️⬆️⬆️  ENDE SUPABASE-DATEN  ⬆️⬆️⬆️
+   ============================================================ */
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+/* ---------- Regel-Pool ---------- */
+const RULES = [
+  {cat:"SCOREBOARD", title:"Glückwunsch, dein erstes Mal Gruppensex – als Zuschauer.", rule:"1 Shot für jeden, der ein Match ohne Kill absolviert."},
+  {cat:"SCOREBOARD", hard:true, title:"Welcher Idiot hat den Lieferwagen beim Gegner geparkt?", rule:"1 Squad-Shot für ein sang- und klangloses 0:4."},
+  {cat:"SCOREBOARD", title:"Helmut Tachanka gratuliert zu diesem sauber filetierten Entresquâd.", rule:"4:0? War wie Sex beim ersten Date: kommt selten vor und ist schnell vorbei. Shot!"},
+  {cat:"SCOREBOARD", hard:true, title:"Das „P“ in Kacknoobs steht für Platin.", rule:"0:5 bedeutet, dass es nur besser werden kann: rein den Shot!"},
+  {cat:"SCOREBOARD", title:"Wer dem Gegner vor die Haustür scheißt, ist böse meist.", rule:"5:0? Respekt. Shotrunde für diese Sternstunde!"},
+  {cat:"SCOREBOARD", hard:true, title:"Seck mein Lack, was ein Ashloch.", rule:"Bei dir klingelt die Freundin, beim Gegner das Scoreboard. Ace vom Feind = Shot!"},
+  {cat:"FRIENDLY", hard:true, title:"Buck, das war ja gar kein Gegner.", rule:"Teamkills brennen im Rachen. 1 Shot!"},
+  {cat:"OPERATOR", title:"Caveira, Vidi, Vici. Sie kam, sah und teebeutelte.", rule:"Ein Verhör kostet dich einen günstigen Shot!"},
+  {cat:"HIGHLIGHT", title:"Was machst du Hund da in der Bärenfalle?", rule:"1 Shot für den heldenhaften Sprung in eine Frostmatte."},
+  {cat:"HIGHLIGHT", title:"Auf dich ist kein Verlass, aber auf deinen Mate. Applaus, es darf geclutcht werden!", rule:"Dreht ein Team-Member ein 1:3, 1:4 oder 1:5, trinkt das restliche Squad 1 Shot."},
+  {cat:"HIGHLIGHT", title:"H – A – Doppel M – E – R, Hammer yeah!", rule:"Wird der Sledge-Hammer zum Kill geschwungen, gratuliert das restliche Squad per Shot."},
+  {cat:"OPERATOR", title:"Auf der R6 in Richtung Copper herrscht dichter Floralverkehr!", rule:"Von Flores' RC-Drohne im toten Winkel zerlegt? Schieß dir das Warnblinklicht aus: Shot."},
+  {cat:"HIGHLIGHT", title:"80er, 90er und die besten Tracks von heute.", rule:"Gratulation per Shot, wenn per Jackal-Track gekillt wird."},
+  {cat:"FRIENDLY", hard:true, title:"Wer von euch Candelappen war das?!", rule:"Mach die eigenen Lampen an: Wer sein Team blendet, trinkt."},
+  {cat:"VERHALTEN", title:"Nokk-Out, bevor es losging?", rule:"Dann trink halt, wenn du unter 15 Sekunden an einer Runde teilnimmst."},
+  {cat:"VERHALTEN", title:"Ganz ehrlich? Arunier wem anders den Abend.", rule:"Unangebrachter Rant wird per Shot bestraft. Die Mehrheit entscheidet!"},
+  {cat:"HIGHLIGHT", title:"Steckste Clash inne Täsch?", rule:"Zum erfolgreichen 1-vs-1-Stand-off (Rolle egal) wird per Shot gratuliert."},
+  {cat:"VERHALTEN", title:"Wer Warden das?", rule:"Fake-Calls ziehen echte Shots nach sich."},
+  {cat:"OPERATOR", title:"Kapkan mal so machen.", rule:"Entscheidet eine Kapkan-Falle eine Runde, wird angestoßen. Bei einem Match: Shot!"},
+  {cat:"VERHALTEN", title:"Ohrwurm trotz Mute? „Ela Elaaaaa…“ oder lieber „An Tagen mit Lesion“?", rule:"Hör einfach auf zu singen. Wer tot und trotzdem zu laut ist, trinkt."},
+  {cat:"VERHALTEN", title:"Mal wieder weniger Empfang als auf Chalet?", rule:"Wer rausfliegt, trinkt."},
+  {cat:"VERHALTEN", title:"No Vision, no Cry.", rule:"Boah, bist du asozial. Wer tot ist und eine Cam nicht besetzt, trinkt."},
+  {cat:"OPERATOR", title:"Russischer Natursekt wirkt anders: kommt von oben und haut um.", rule:"Fuze-Kills prickeln im Rachen beim restlichen Squad."},
+  {cat:"KARTE", title:"Spielt denselben Scheiß nochmal. Alles klar, denselben Scheiß – und los!", rule:"Zweimal dieselbe Karte schmeckt doch nicht. Oder doch? Trinkt."},
+  {cat:"HIGHLIGHT", title:"Bei Blitzlichtgewitter den Gegner im Regen stehen gelassen?", rule:"Blinde Kills nach Flash führen zum Shot für den Rest des Teams."},
+  {cat:"OPERATOR", hard:true, title:"Snake? Snake?! SNAAAKE!", rule:"Stirbt jemand als Solid Snake, brüllt das Squad den Codec-Schrei – und der Gefallene kippt einen Shot."},
+  {cat:"OPERATOR", title:"Tactical Espionage Action.", rule:"Wird ein Kill mit Solid Snakes Tacit .45 im Nahkampf gelandet, gratuliert das Squad per Shot."},
+  {cat:"KARTE", title:"Setz alles auf die Aim – das Haus killt eh immer.", rule:"Premiere auf Calypso Casino? Auf die neue Map wird angestoßen: alle einen Shot."},
+  {cat:"VERHALTEN", title:"Logic Bomb? Gibt’s nicht mehr, Opa.", rule:"Wer ein Gadget beim alten Namen ruft (Logic Bomb, Black Mirror, Welcome Mat …), zeigt sein Alter: Shot."},
+  {cat:"OPERATOR", title:"Deimos hat dein Leben abonniert – Kündigung nicht vorgesehen.", rule:"Killt dich Deimos über seine getrackte Verfolgung, trinkst du."},
+  {cat:"OPERATOR", title:"Maestros böser Blick brutzelt durch.", rule:"Tod durchs Evil-Eye-Geschütz? Das restliche Squad gönnt sich einen Shot."},
+  {cat:"OPERATOR", title:"Vigil war da. Deine Drohne sagt: war keiner da.", rule:"Killt dich ein Vigil, während er gerade unsichtbar war, rein den Shot."},
+  {cat:"OPERATOR", hard:true, title:"Fenrir-Nebel: du siehst rot, wir sehen schwarz.", rule:"Wer im Fenrir-Angstnebel den Tod findet, trinkt."},
+  {cat:"OPERATOR", title:"Skopós lurkt, du pennst.", rule:"Tod durch die frisch umgebaute Lurker-Skopós? Shot."},
+  {cat:"SCOREBOARD", title:"Glaz oder gar nicht – Augen auf beim Krimi.", rule:"Endet eine Map erst in der Overtime mit 6:5 oder 5:6, gibt’s den Krimi-Shot für alle."},
+  {cat:"OPERATOR", title:"Mira hat dir ’n Fenster in die Seele gebaut.", rule:"Direkt am Black Mirror gekillt worden? Shot."},
+  {cat:"VERHALTEN", hard:true, title:"1v1-Arcade verloren? Auch solo ’n Versager.", rule:"Wer eine 1-vs-1-Arcade-Runde verkackt, trinkt allein."},
+  {cat:"OPERATOR", title:"Thatcher hat deinem Gadget den Saft abgedreht.", rule:"Gadget vom EMP gegrillt und danach nutzlos verreckt? Shot."},
+  {cat:"FRIENDLY", title:"Reverse-Friendly: du dankst dem Gegner fürs Mitdenken.", rule:"Wer in eine eigene oder Team-Falle latscht (Kapkan, Frost, Gu, Fenrir …), trinkt."},
+  {cat:"SCOREBOARD", hard:true, title:"Reverse-Sweep oder Reverse-Schluck?", rule:"Eine fette Führung (4:1, 5:2 …) noch hergeschenkt? Das ganze Squad säuft."}
+];
+
+const ICONS = {
+  SCOREBOARD:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M9 19V9M14 19v-7M19 19V4"/></svg>',
+  FRIENDLY:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 4.5-3 8-8 9-5-1-8-4.5-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>',
+  HIGHLIGHT:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 6.9H22l-5.8 4.2 2.2 6.9L12 16l-6.4 4 2.2-6.9L2 8.9h7.6z"/></svg>',
+  OPERATOR:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>',
+  KARTE:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>',
+  VERHALTEN:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a3 3 0 0 1-3 3H8l-4 4V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3z"/></svg>'
+};
+const CATLABEL = {SCOREBOARD:"Scoreboard", FRIENDLY:"Friendly Fire", HIGHLIGHT:"Highlight", OPERATOR:"Operator", KARTE:"Karte", VERHALTEN:"Verhalten"};
+
+const PER_ROUND = 5;
+const $ = s => document.querySelector(s);
+const cardsEl = $("#cards");
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const clientId = "op-" + Math.random().toString(36).slice(2,9);
+
+let supabase = null, channel = null, roomId = null;
+let lastRound = null, renderedTs = 0, rolling = false, firstLoad = true;
+
+/* ---------- Helpers ---------- */
+function shuffle(arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function pickIds(n){return shuffle(RULES.map((_,i)=>i)).slice(0,n);}
+function escapeHtml(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML;}
+function highlight(text){
+  const d=document.createElement("div");d.textContent=text;let h=d.innerHTML;
+  return h.replace(/(Squad-Shot|Krimi-Shot|Shotrunde|Shots?|trinkst|trinkt|trink|säuft|saufen|kippt|kippst|angestoßen|prostet)/g,'<span class="hl">$1</span>');
+}
+function pad(n){return String(n).padStart(3,"0");}
+function timeStamp(ts){try{return new Date(ts).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr";}catch(e){return "—";}}
+function makeRoomId(){const a="abcdefghijkmnpqrstuvwxyz23456789";let s="";for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
+
+/* ---------- Rendering ---------- */
+function clearCards(){[...cardsEl.querySelectorAll(".card,.panelbox,.setup")].forEach(n=>n.remove());}
+
+function renderReady(){
+  clearCards();
+  $("#roundNo").textContent="—"; $("#stamp").textContent="bereit";
+  const d=document.createElement("div"); d.className="panelbox";
+  d.innerHTML='<div class="big">Bereit zum Einsatz</div><div class="small">Drück auf „Neue Runde würfeln“ — alle im Raum sehen sofort dieselben fünf Regeln.</div>';
+  cardsEl.appendChild(d);
+}
+
+function renderLobby(){
+  document.body.classList.remove("in-room");
+  clearCards();
+  const d=document.createElement("div"); d.className="panelbox";
+  d.innerHTML='<div class="big">Einsatzraum eröffnen</div><div class="small">Erstelle einen Raum und schick den Crew-Link an deine Leute. Wer den Link öffnet, landet im selben Raum und sieht live dieselbe Runde.</div><button class="createbtn" id="createBtn">Raum erstellen</button>';
+  cardsEl.appendChild(d);
+  $("#createBtn").addEventListener("click", ()=>{
+    const id = makeRoomId();
+    const url = new URL(window.location.href);
+    url.searchParams.set("room", id);
+    history.replaceState(null,"",url.toString());
+    enterRoom(id);
+  });
+}
+
+function renderSetupError(){
+  document.body.classList.remove("in-room");
+  clearCards();
+  const d=document.createElement("div"); d.className="setup";
+  d.innerHTML='<h3>Supabase-Daten fehlen</h3><p>Damit der Sync läuft, müssen oben im Code <code>SUPABASE_URL</code> und <code>SUPABASE_KEY</code> mit deinen echten Werten gefüllt sein (Project Settings → API). Schau in die Anleitung im Chat.</p>';
+  cardsEl.appendChild(d);
+}
+
+function renderRound(round, animate){
+  clearCards();
+  $("#roundNo").textContent="#"+pad(round.n);
+  $("#stamp").textContent="gezogen · "+timeStamp(round.ts);
+  round.ids.forEach((id,idx)=>{
+    const r=RULES[id]; if(!r) return;
+    const c=document.createElement("div");
+    c.className="card"+(r.hard?" hard":"")+(animate?" reveal":"");
+    if(animate) c.style.animationDelay=(idx*85)+"ms";
+    c.innerHTML='<div class="chead"><span class="cat">'+(ICONS[r.cat]||"")+(CATLABEL[r.cat]||r.cat)+'</span><span class="pos">Regel '+(idx+1)+' / '+round.ids.length+'</span></div>'+
+      '<div class="ctitle">'+escapeHtml(r.title)+'</div>'+
+      '<div class="crule"><span class="reg">Regel:</span> '+highlight(r.rule)+'</div>';
+    cardsEl.appendChild(c);
+  });
+  renderedTs = round.ts;
+}
+
+/* ---------- Generating animation ---------- */
+const genEl=$("#gen"), scramEl=$("#scram"); let scramTimer=null;
+function startScramble(){genEl.classList.add("on");const t=RULES.map(r=>r.title);scramTimer=setInterval(()=>{scramEl.textContent=t[Math.floor(Math.random()*t.length)];},70);}
+function stopScramble(){clearInterval(scramTimer);genEl.classList.remove("on");scramEl.textContent="";}
+
+/* ---------- Toast ---------- */
+let toastTimer=null;
+function toast(msg){$("#toastTxt").textContent=msg;const t=$("#toast");t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3200);}
+
+/* ---------- Status ---------- */
+function setStatus(state){
+  const dot=$("#liveDot"), txt=$("#liveTxt");
+  dot.classList.remove("on","err");
+  if(state==="connected"){dot.classList.add("on");txt.textContent="Live";}
+  else if(state==="error"){dot.classList.add("err");txt.textContent="Fehler";}
+  else{txt.textContent="Verbinde…";}
+}
+
+/* ---------- Eingehende Runde ---------- */
+function onRemoteRound(r){
+  if(!r || !r.ids) return;
+  lastRound = r;
+  if(rolling && r.by === clientId) return;   // eigener Wurf -> Animation rendert
+  if(r.ts === renderedTs) return;             // schon gerendert
+  renderRound(r, true);
+  if(!firstLoad && r.by !== clientId) toast("Neue Runde von der Crew");
+  firstLoad = false;
+}
+
+/* ---------- Würfeln ---------- */
+async function doRoll(){
+  if(rolling || !supabase || !roomId) return;
+  rolling=true;
+  const btn=$("#rollBtn"); btn.disabled=true; btn.classList.add("rolling");
+  $("#rollLabel").textContent="Wird gezogen…";
+  startScramble();
+  const round={n:(lastRound&&lastRound.n?lastRound.n:0)+1, ids:pickIds(PER_ROUND), ts:Date.now(), by:clientId};
+  try{
+    const { error } = await supabase.from("rooms").upsert({ id: roomId, round, updated_at: new Date().toISOString() });
+    if(error){ console.error(error); setStatus("error"); }
+  }catch(e){ console.error(e); setStatus("error"); }
+  await sleep(820);
+  stopScramble();
+  renderRound(round, true);
+  btn.disabled=false; btn.classList.remove("rolling");
+  $("#rollLabel").textContent="Neue Runde würfeln";
+  rolling=false;
+}
+
+/* ---------- Raum betreten ---------- */
+async function enterRoom(id){
+  roomId = id;
+  document.body.classList.add("in-room");
+
+  const link = window.location.origin + window.location.pathname + "?room=" + roomId;
+  $("#shareLink").textContent = link;
+  $("#copyBtn").onclick = async ()=>{
+    try{ await navigator.clipboard.writeText(link); }
+    catch(e){ const r=document.createRange();r.selectNode($("#shareLink"));getSelection().removeAllRanges();getSelection().addRange(r);try{document.execCommand("copy");}catch(_){} getSelection().removeAllRanges(); }
+    const b=$("#copyBtn");const o=b.textContent;b.textContent="Kopiert!";setTimeout(()=>b.textContent=o,1400);
+  };
+
+  $("#rollBtn").addEventListener("click", doRoll);
+
+  // aktuellen Stand laden (Persistenz)
+  try{
+    const { data } = await supabase.from("rooms").select("round").eq("id", roomId).maybeSingle();
+    if(data && data.round && data.round.ids){ lastRound = data.round; renderRound(data.round, true); }
+    else { renderReady(); }
+  }catch(e){ console.error(e); renderReady(); }
+  firstLoad = false;
+
+  // Realtime: Änderungen an dieser Zeile + Presence
+  channel = supabase.channel("zockdown:"+roomId, { config:{ presence:{ key: clientId } } });
+  channel
+    .on("postgres_changes",
+        { event:"*", schema:"public", table:"rooms", filter:"id=eq."+roomId },
+        (payload)=>{ const r = payload.new && payload.new.round; if(r) onRemoteRound(r); })
+    .on("presence", { event:"sync" }, ()=>{
+        const st = channel.presenceState();
+        $("#opsCount").textContent = String(Object.keys(st).length || 0);
+    })
+    .subscribe(async (status)=>{
+        if(status==="SUBSCRIBED"){
+          setStatus("connected");
+          await channel.track({ online_at: new Date().toISOString() });
+        } else if(status==="CHANNEL_ERROR" || status==="TIMED_OUT" || status==="CLOSED"){
+          setStatus("error");
+        }
+    });
+}
+
+/* ---------- Init ---------- */
+function init(){
+  if(!SUPABASE_URL || SUPABASE_URL.includes("DEIN-PROJEKT") || !SUPABASE_KEY || SUPABASE_KEY==="DEIN_ANON_PUBLIC_KEY"){
+    renderSetupError();
+    return;
+  }
+  try{ supabase = createClient(SUPABASE_URL, SUPABASE_KEY); }
+  catch(e){ console.error(e); renderSetupError(); return; }
+
+  const id = new URLSearchParams(window.location.search).get("room");
+  if(id){ enterRoom(id); }
+  else { renderLobby(); }
+}
+
+init();
+</script>
+</body>
+</html>
